@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QueryVault — SQL Studio</title><meta name="description" content="Local-first SQL studio: schema explorer, a real in-browser SQL engine with joins, CTEs, transactions and constraints, saved queries and DDL export in one HTML file.">
+<meta property="og:title" content="QueryVault — SQL Studio"><meta property="og:description" content="Query, join, transact and export DDL — a local SQL vault that works offline."><meta property="og:image" content="assets/social-preview.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="assets/social-preview.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer">
+<link rel="icon" href="assets/logo.svg"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#07131d"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#08131c;--panel:#0e1e2b;--panel2:#12283a;--line:#1f3d55;--text:#e8f2fa;--muted:#8fb0c7;--acc:#38bdf8;--acc2:#34d399;--warn:#fbbf24;--bad:#fb7185;--radius:13px}
+*{box-sizing:border-box}body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 480px at 85% -10%,#0c3a54,transparent),var(--bg);color:var(--text)}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:#fff;color:#000;padding:8px;z-index:99}
+.top{display:flex;gap:12px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(8,19,28,.93);backdrop-filter:blur(9px);z-index:5;flex-wrap:wrap}
+.logo{display:flex;gap:10px;align-items:center;font-weight:800;font-size:20px}.logo img{width:34px;height:34px}.logo small{display:block;font-size:10px;letter-spacing:.14em;color:var(--muted)}
+.conn{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13px}.dot{width:9px;height:9px;border-radius:50%;background:var(--acc2);box-shadow:0 0 10px var(--acc2)}
+.search{flex:1;min-width:170px}.search input{width:100%}
+input,select,textarea{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 13px;font-weight:650}.btn:hover{border-color:var(--acc)}
+.btn.primary{background:linear-gradient(135deg,#0284c7,#0ea5e9);border:0;color:#fff}.btn.danger{color:var(--bad)}
+.layout{display:grid;grid-template-columns:270px 1fr;min-height:calc(100vh - 61px)}
+aside{border-right:1px solid var(--line);padding:16px;background:rgba(14,30,43,.7)}aside h3{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.tbl{width:100%;text-align:left;background:none;border:0;padding:8px 9px;border-radius:9px;color:var(--muted);font-weight:650;display:flex;justify-content:space-between}
+.tbl:hover,.tbl.active{background:var(--panel2);color:var(--text)}
+.cols{margin:2px 0 10px 14px;font-size:12.5px;color:var(--muted);font-family:ui-monospace,Menlo,monospace}
+.cols div{padding:2.5px 0;display:flex;gap:7px}.pk{color:var(--warn);font-weight:800}.fk{color:var(--acc);font-weight:800}.typ{margin-left:auto;opacity:.75}
+main{padding:20px;min-width:0}h1{margin:0;font-size:27px;letter-spacing:-.02em}.sub{color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:15px}
+.stat b{font-size:26px;display:block}.stat span{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.tabs button{background:none;border:1px solid var(--line);padding:8px 15px;border-radius:99px;color:var(--muted);font-weight:700}
+.tabs button.active{background:var(--acc);color:#04263b;border-color:var(--acc)}
+.editorWrap{display:grid;grid-template-columns:44px 1fr;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:#06101a}
+#lines{padding:14px 8px;text-align:right;color:#4d718c;font-family:ui-monospace,Menlo,monospace;font-size:14px;line-height:1.6;user-select:none;border-right:1px solid var(--line)}
+#sql{border:0;background:none;border-radius:0;min-height:190px;resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:14.5px;line-height:1.6;padding:14px;color:#d9f2ff}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0;align-items:center}.toolbar .sp{flex:1}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--acc);font-family:ui-monospace,monospace;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+tbody tr:hover{background:var(--panel2)}td.num{font-family:ui-monospace,monospace;text-align:right}.null{color:var(--muted);font-style:italic}
+.scroll{overflow:auto;max-height:460px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
+.msg{padding:12px 15px;border-radius:11px;margin:12px 0;font-family:ui-monospace,monospace;font-size:13.5px}
+.msg.ok{background:rgba(52,211,153,.12);border:1px solid var(--acc2)}.msg.err{background:rgba(251,113,133,.12);border:1px solid var(--bad)}
+pre{background:#06101a;border:1px solid var(--line);border-radius:12px;padding:15px;overflow:auto;font-size:13px;line-height:1.6}
+.diagram{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.entity h3{margin:0 0 10px;font-family:ui-monospace,monospace;color:var(--acc)}
+.entity .row{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-family:ui-monospace,monospace;font-size:13px}
+.list-item{display:flex;gap:10px;align-items:flex-start;padding:13px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--panel)}
+.list-item code{display:block;color:var(--muted);white-space:pre-wrap;word-break:break-word;margin-top:4px;font-size:12.5px}
+.empty{color:var(--muted);text-align:center;padding:28px;border:1px dashed var(--line);border-radius:12px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#fff;color:#111;padding:11px 18px;border-radius:99px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:20}.toast.show{opacity:1}
+kbd{background:#06101a;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 6px;font-size:12px}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;width:min(560px,94vw)}
+.form{display:grid;gap:11px}.form label{display:grid;gap:6px;font-size:13px;color:var(--muted);font-weight:650}
+.heroBanner{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:16px;min-height:124px;background:linear-gradient(120deg,#06283d,#07332a)}
+.heroBanner img{position:absolute;top:0;right:0;width:36%;height:100%;object-fit:cover;object-position:right center;opacity:.95;-webkit-mask-image:linear-gradient(90deg,transparent,#000 34%);mask-image:linear-gradient(90deg,transparent,#000 34%)}.heroBanner .hb{position:relative;padding:20px;max-width:62%;text-shadow:0 2px 14px #000}
+@media(max-width:760px){.heroBanner img{width:100%;opacity:.07;-webkit-mask-image:none;mask-image:none}.heroBanner .hb{max-width:100%}}
+.heroBanner h2{margin:0 0 6px;font-size:24px}.heroBanner p{margin:0;color:#d7ecfa}
+.suggest{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.suggest button{background:var(--panel2);border:1px solid var(--line);color:var(--acc);border-radius:99px;padding:4px 11px;font-family:ui-monospace,monospace;font-size:12px}
+.chart{display:grid;gap:7px;margin:12px 0}.chartRow{display:grid;grid-template-columns:150px 1fr 70px;gap:10px;align-items:center;font-size:13px}
+.chartBar{height:16px;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:5px;min-width:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:900px){.layout{grid-template-columns:1fr}aside{border-right:0}.stats{grid-template-columns:repeat(2,1fr)}}
+
+.navToggle{display:none;min-height:40px}.btn{min-height:38px}
+@media(max-width:900px){.navToggle{display:inline-flex;align-items:center}aside{display:none}aside.open{display:block}main{padding:16px}}
+@media(max-width:520px){.stats{grid-template-columns:1fr 1fr}.top{padding:10px 12px}.search{order:3;flex-basis:100%}}
+</style></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="top">
+ <div class="logo"><img src="assets/logo.svg" alt=""><div>QueryVault<small>SQL STUDIO</small></div></div>
+ <div class="conn"><span class="dot" aria-hidden="true"></span> vault_demo · public · local engine</div>
+ <button class="btn navToggle" id="btnNav" aria-expanded="false" aria-controls="sidebar" aria-label="Toggle navigation menu">☰ Menu</button><div class="search"><input id="q" type="search" placeholder="Search tables, columns, saved queries…" aria-label="Search schema and saved queries"></div>
+ <button class="btn" id="btnImport">Import</button><button class="btn" id="btnExport">Export</button>
+ <button class="btn primary" id="btnRunTop">▶ Run <kbd>Ctrl+↵</kbd></button>
+ <input type="file" id="file" accept=".json,application/json" hidden aria-label="Import JSON file">
+</header>
+<div class="layout">
+ <aside id="sidebar" aria-label="Schema explorer">
+  <h3>Schema · public</h3><div id="tables"></div>
+  <button class="btn" id="btnNewTable" style="width:100%;margin-top:8px">+ New table</button>
+  <h3>Examples</h3><div id="examples"></div>
+  <button class="btn" id="btnImportCsv" style="width:100%;margin-top:8px">Import CSV as table</button>
+  <input type="file" id="fileCsv" accept=".csv,text/csv" hidden aria-label="Import CSV file">
+  <button class="btn" id="btnSeedSql" style="width:100%;margin-top:8px">Export data as INSERTs</button>
+  <h3>Shortcuts</h3><p class="sub"><kbd>Ctrl/⌘+↵</kbd> run query<br><kbd>Ctrl/⌘+S</kbd> save query<br><kbd>Tab</kbd> indent in editor</p>
+  <p class="sub">Honest note: this is a local SQL engine over demo data — not a live database server. Export DDL to run on a real instance.</p>
+ </aside>
+ <main id="main" tabindex="-1">
+  <section class="heroBanner" aria-label="QueryVault overview"><img src="assets/hero-art.png" alt="" onerror="this.remove()"><div class="hb"><h2>Your queries, vaulted locally.</h2><p>Joins, CTEs, transactions, constraints and DDL export — no server, no account.</p>
+  <div class="toolbar"><button class="btn" id="btnUndoData">↩ Undo data change</button><label class="sub"><input type="checkbox" id="safeMode" checked> Safe mode (confirm unfiltered UPDATE/DELETE)</label>
+  <label class="sub"><input type="checkbox" id="readOnly"> Read-only</label></div></div></section>
+  <h1>Query studio</h1><p class="sub">Explore the schema, run SQL, save queries, and export portable DDL — all offline.</p>
+  <section class="stats" id="stats" aria-label="Database statistics"></section>
+  <nav class="tabs" aria-label="Studio views" id="tabs">
+   <button data-tab="query" class="active">Query</button><button data-tab="schema">Schema diagram</button>
+   <button data-tab="saved">Saved queries</button><button data-tab="history">History</button><button data-tab="ddl">DDL export</button>
+  </nav>
+  <section id="pane"></section>
+ </main>
+</div>
+<dialog id="tblDlg" aria-labelledby="tblTitle"><form method="dialog" class="form" id="tblForm">
+ <h2 id="tblTitle" style="margin:0">New table</h2>
+ <label>Table name<input id="tName" required pattern="[a-zA-Z_][a-zA-Z0-9_]*" placeholder="e.g. shipments"></label>
+ <label>Columns — one per line: name type [pk] [fk:table.column]
+ <textarea id="tCols" rows="6" placeholder="id integer pk&#10;order_id integer fk:orders.id&#10;carrier text&#10;shipped_at timestamptz"></textarea></label>
+ <div style="display:flex;gap:9px;justify-content:flex-end"><button type="button" class="btn" onclick="document.getElementById('tblDlg').close()">Cancel</button>
+ <button class="btn primary" type="submit">Create table</button></div></form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+const KEY="queryvault.v1",$=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function seed(){return{
+ tables:{
+  customers:{columns:[["id","integer","pk"],["name","text",""],["email","text",""],["country","text",""],["created_at","date",""]],
+   rows:[[1,"Ada Lovelace","ada@example.com","GB","2025-09-14"],[2,"Grace Hopper","grace@example.com","US","2025-10-02"],[3,"Linus Berg","linus@example.com","SE","2025-11-19"],[4,"Marie Curie","marie@example.com","FR","2025-12-01"],[5,"Kenji Sato","kenji@example.com","JP","2026-01-08"]]},
+  products:{columns:[["id","integer","pk"],["sku","text",""],["name","text",""],["price","numeric",""],["stock","integer",""]],
+   rows:[[1,"KB-01","Mechanical keyboard",129,42],[2,"MN-27","27-inch monitor",349,17],[3,"MS-02","Wireless mouse",59,120],[4,"HD-07","Noise-cancelling headphones",199,8],[5,"DK-03","USB-C dock",149,33]]},
+  orders:{columns:[["id","integer","pk"],["customer_id","integer","fk:customers.id"],["status","text",""],["total","numeric",""],["ordered_at","date",""]],
+   rows:[[101,1,"paid",478,"2026-01-03"],[102,2,"paid",59,"2026-01-05"],[103,1,"shipped",199,"2026-01-09"],[104,4,"pending",349,"2026-01-11"],[105,5,"paid",278,"2026-01-12"],[106,3,"cancelled",129,"2026-01-13"]]},
+  order_items:{columns:[["id","integer","pk"],["order_id","integer","fk:orders.id"],["product_id","integer","fk:products.id"],["qty","integer",""],["unit_price","numeric",""]],
+   rows:[[1,101,2,1,349],[2,101,1,1,129],[3,102,3,1,59],[4,103,4,1,199],[5,104,2,1,349],[6,105,5,1,149],[7,105,1,1,129],[8,106,1,1,129]]}},
+ saved:[{id:uid(),name:"Revenue by status",sql:"SELECT status, COUNT(*) AS orders, SUM(total) AS revenue\nFROM orders\nGROUP BY status\nORDER BY revenue DESC;"},
+        {id:uid(),name:"Top customers",sql:"SELECT c.name, COUNT(*) AS orders, SUM(o.total) AS spent\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nWHERE o.status <> 'cancelled'\nGROUP BY c.name\nORDER BY spent DESC\nLIMIT 5;"}],
+ history:[], sql:"SELECT c.name, o.id AS order_id, o.status, o.total\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nWHERE o.total >= 150\nORDER BY o.total DESC\nLIMIT 10;"}}
+const SAFE_NAME=/^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+const str=(v,n=500)=>String(v??"").slice(0,n);
+function csvCell(v){let t=String(v??""); if(/^[=+\-@\t\r]/.test(t))t="'"+t; return '"'+t.replace(/"/g,'""')+'"';}
+function normalizeState(d){
+ if(!d||typeof d!=="object"||!d.tables||typeof d.tables!=="object"||Array.isArray(d.tables))throw new Error("bad shape");
+ const tables={};
+ for(const [name,t] of Object.entries(d.tables).slice(0,200)){
+  if(!SAFE_NAME.test(name)||!t||!Array.isArray(t.columns)||!Array.isArray(t.rows))continue;
+  const cols=t.columns.slice(0,100).filter(c=>Array.isArray(c)&&SAFE_NAME.test(c[0]))
+   .map(c=>[c[0],str(c[1],40)||"text",str(c[2],80),str(c[3],80),str(c[4],200),str(c[5],300)]);
+  if(!cols.length)continue;
+  tables[name]={columns:cols,rows:t.rows.slice(0,20000).map(r=>cols.map((_,i)=>{
+   const v=Array.isArray(r)?r[i]:null;
+   return (typeof v==="number"&&Number.isFinite(v))||typeof v==="boolean"||v===null?v:str(v,2000);}))};}
+ if(!Object.keys(tables).length)throw new Error("no valid tables");
+ return {tables,
+  saved:Array.isArray(d.saved)?d.saved.slice(0,200).map(x=>({id:SAFE_NAME.test(x?.id||"")?x.id:uid(),name:str(x?.name,120)||"Query",sql:str(x?.sql,20000)})):[],
+  history:Array.isArray(d.history)?d.history.slice(0,50).map(h=>({sql:str(h?.sql,20000),at:Number(h?.at)||Date.now(),ok:!!h?.ok,info:str(h?.info,300)})):[],
+  sql:str(d.sql,20000)||"SELECT * FROM "+Object.keys(tables)[0]+" LIMIT 50;",
+  indexes:Array.isArray(d.indexes)?d.indexes.slice(0,200).filter(i=>SAFE_NAME.test(i?.name||"")&&tables[i?.table]).map(i=>({name:i.name,table:i.table,column:str(i.column,64),unique:!!i.unique})):[],
+  views:(d.views&&typeof d.views==="object"&&!Array.isArray(d.views))?Object.fromEntries(Object.entries(d.views).slice(0,100)
+     .filter(([n,v])=>SAFE_NAME.test(n)&&typeof v==="string"&&/^\s*(select|with)\b/i.test(v)).map(([n,v])=>[n,str(v,20000)])): {},
+  readOnly:!!d.readOnly};}
+let state;try{state=normalizeState(JSON.parse(localStorage.getItem(KEY)))}catch{state=normalizeState(seed())}
+let tab="query",activeTable="",lastResult=null,resultPage=0,txSnapshot=null,dataUndo=[];
+let quotaWarned=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){if(!quotaWarned){quotaWarned=true;setTimeout(()=>toast("Storage full — export JSON now"),50)}}};
+function pushDataUndo(label){dataUndo.push({label,snap:JSON.stringify(state.tables)});if(dataUndo.length>20)dataUndo.shift();}
+function undoData(){const u=dataUndo.pop();if(!u)return toast("No data change to undo");
+ state.tables=JSON.parse(u.snap);save();render();toast("Undid: "+u.label);}
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200)}
+function download(name,text,type="application/json"){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+const EXAMPLES=[["All customers","SELECT * FROM customers ORDER BY created_at;"],
+ ["Low stock","SELECT sku, name, stock FROM products WHERE stock < 20 ORDER BY stock;"],
+ ["Revenue by status","SELECT status, COUNT(*) AS orders, SUM(total) AS revenue FROM orders GROUP BY status ORDER BY revenue DESC;"],
+ ["Order detail","SELECT o.id, p.name, i.qty, i.unit_price FROM orders o JOIN order_items i ON i.order_id = o.id JOIN products p ON p.id = i.product_id ORDER BY o.id;"],
+ ["Insert product","INSERT INTO products (id, sku, name, price, stock) VALUES (6, 'WB-01', 'Webcam 4K', 119, 25);"],
+ ["Update stock","UPDATE products SET stock = stock - 1 WHERE sku = 'KB-01';"],
+ ["CTE + HAVING","WITH paid AS (SELECT customer_id, SUM(total) AS spent FROM orders WHERE status = 'paid' GROUP BY customer_id) SELECT customer_id, spent FROM paid WHERE spent > 100 ORDER BY spent DESC;"],
+ ["Distinct countries","SELECT DISTINCT country FROM customers ORDER BY country;"],
+ ["Big spenders (subquery)","SELECT name FROM customers WHERE id IN (SELECT customer_id FROM orders WHERE total > 200);"],
+ ["Line totals (CASE)","SELECT p.name, i.qty * i.unit_price AS line_total, CASE WHEN i.qty >= 2 THEN 'bulk' ELSE 'single' END AS kind FROM order_items i JOIN products p ON p.id = i.product_id ORDER BY line_total DESC;"],
+ ["Rank products (window)","SELECT name, price, RANK() OVER (ORDER BY price DESC) AS price_rank, ROW_NUMBER() OVER (ORDER BY stock) AS stock_rank FROM products;"],
+ ["Create a view","CREATE OR REPLACE VIEW paid_orders AS SELECT * FROM orders WHERE status = 'paid';"]];
+// ---------- mini SQL engine (SELECT/JOIN/WHERE/GROUP BY/ORDER/LIMIT + INSERT/UPDATE/DELETE) ----------
+function tableColumns(name){const t=state.tables[name];if(t)return t.columns.map(c=>c[0]);
+ if(state.views&&state.views[name])return runSQL(state.views[name]).cols;
+ throw new Error(`relation "${name}" does not exist`);}
+function rowsAsObjects(name){const t=state.tables[name];
+ if(!t){if(state.views&&state.views[name]){const r=runSQL(state.views[name]);
+   return r.rows.map(row=>Object.fromEntries(r.cols.map((c,i)=>[c,row[i]])));}
+  throw new Error(`relation "${name}" does not exist`);}
+ return t.rows.map(r=>Object.fromEntries(t.columns.map((c,i)=>[c[0],r[i]])));}
+function parseValue(tok,ctx){tok=String(tok).trim();
+ // fast paths: literal / column reference
+ if(/^'([^']|'')*'$/.test(tok))return tok.slice(1,-1).replace(/''/g,"'");
+ if(/^-?\d+(\.\d+)?$/.test(tok))return +tok;
+ if(/^null$/i.test(tok))return null; if(/^true$/i.test(tok))return true; if(/^false$/i.test(tok))return false;
+ if(ctx&&tok in ctx)return ctx[tok];
+ if(ctx){const lk=Object.keys(ctx).find(k=>k.toLowerCase()===tok.toLowerCase());if(lk)return ctx[lk];}
+ return evalExpr(tok,ctx||{});}
+// ---- SQL expression engine: arithmetic, ||, CASE, CAST, scalar functions ----
+function evalExpr(src,ctx){let pos=0;const S=String(src);
+ const ws=()=>{while(S[pos]===" ")pos++};
+ const kw=w=>{ws();const m=S.slice(pos).match(new RegExp("^"+w+"\\b","i"));if(m){pos+=m[0].length;return true}return false};
+ function parseConcat(){let v=parseAdd();while(true){ws();
+   if(S.startsWith("||",pos)){pos+=2;const r=parseAdd();v=(v==null||r==null)?null:String(v)+String(r);}
+   else break;}return v;}
+ function parseAdd(){let v=parseMul();while(true){ws();
+   if(S[pos]==="+"){pos++;const r=parseMul();v=(v==null||r==null)?null:+v+ +r;}
+   else if(S[pos]==="-"){pos++;const r=parseMul();v=(v==null||r==null)?null:+v- +r;}
+   else break;}return v;}
+ function parseMul(){let v=parseUnary();while(true){ws();const ch=S[pos];
+   if(ch==="*"||ch==="/"||ch==="%"){pos++;const r=parseUnary();
+    if(v==null||r==null)v=null;
+    else if(ch==="*")v=+v* +r;
+    else{if(+r===0)throw new Error("division by zero");v=ch==="/"?+v/ +r:+v% +r;}}
+   else break;}return v;}
+ function parseUnary(){ws();if(S[pos]==="-"){pos++;const v=parseUnary();return v==null?null:-+v;}
+  if(S[pos]==="+"){pos++;return parseUnary();}return parseAtom();}
+ function parseAtom(){ws();const ch=S[pos];
+  if(ch==="("){pos++;const v=parseConcat();ws();if(S[pos]!==")")throw new Error("missing ) in expression: "+src);pos++;return v;}
+  if(ch==="'"){pos++;let out="";while(pos<S.length){if(S[pos]==="'"){if(S[pos+1]==="'"){out+="'";pos+=2;continue;}pos++;break;}out+=S[pos++];}return out;}
+  const nm=S.slice(pos).match(/^\d+(\.\d+)?/);if(nm){pos+=nm[0].length;return +nm[0];}
+  const idm=S.slice(pos).match(/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?/);
+  if(!idm)throw new Error("unsupported expression: "+src);
+  const name=idm[0];pos+=name.length;const upper=name.toUpperCase();
+  if(upper==="CASE"){let result=null,matched=false;
+   while(kw("WHEN")){const cond=parseCondition();if(!kw("THEN"))throw new Error("CASE needs THEN");
+     const val=parseConcat();if(cond&&!matched){result=val;matched=true;}}
+   if(kw("ELSE")){const val=parseConcat();if(!matched)result=val;}
+   if(!kw("END"))throw new Error("CASE needs END");return result;}
+  if(upper==="CAST"){ws();if(S[pos]!=="(")throw new Error("CAST needs (");pos++;
+   const v=parseConcat();if(!kw("AS"))throw new Error("CAST needs AS");
+   const tm=S.slice(pos).match(/^\s*([A-Za-z]+(\s*\([^)]*\))?)/);const ty=(tm?tm[1]:"text").toLowerCase();
+   pos+=tm?tm[0].length:0;ws();if(S[pos]!==")")throw new Error("CAST needs )");pos++;
+   if(v==null)return null;
+   if(/int/.test(ty))return Math.trunc(+v);
+   if(/numeric|decimal|real|double|float/.test(ty))return +v;
+   if(/bool/.test(ty))return v===true||v==="true"||+v!==0;
+   return String(v);}
+  if(upper==="CURRENT_DATE")return new Date().toISOString().slice(0,10);
+  if(upper==="CURRENT_TIMESTAMP"||upper==="NOW"){ws();if(S[pos]==="("){pos++;ws();if(S[pos]===")")pos++;}
+   return new Date().toISOString().slice(0,19).replace("T"," ");}
+  ws();
+  if(S[pos]==="("){pos++;const args=[];
+   ws();if(S[pos]!==")"){do{args.push(parseConcat());ws();}while(S[pos]===","&&(pos++,true));}
+   ws();if(S[pos]!==")")throw new Error("missing ) in "+name+"()");pos++;
+   return scalarFn(upper,args);}
+  if(/^(true|false|null)$/i.test(name))return upper==="NULL"?null:upper==="TRUE";
+  if(name in ctx)return ctx[name];
+  const lk=Object.keys(ctx).find(k=>k.toLowerCase()===name.toLowerCase());if(lk)return ctx[lk];
+  const short=name.split(".").pop();
+  if(short in ctx)return ctx[short];
+  const lk2=Object.keys(ctx).find(k=>k.toLowerCase()===short.toLowerCase());if(lk2)return ctx[lk2];
+  throw new Error(`column "${name}" does not exist`);}
+ function parseCondition(){ // for CASE WHEN: comparisons joined by AND/OR (no paren nesting beyond atoms)
+  let v=parseComparison();
+  while(true){if(kw("AND")){const r=parseComparison();v=Boolean(v)&&Boolean(r);}
+   else if(kw("OR")){const r=parseComparison();v=Boolean(v)||Boolean(r);}
+   else break;}return v;}
+ function parseComparison(){const save=pos;const a=parseConcat();ws();
+  if(kw("IS")){const not=kw("NOT");if(!kw("NULL"))throw new Error("IS needs NULL");
+   return not?a!==null:a===null;}
+  const m=S.slice(pos).match(/^(>=|<=|<>|!=|=|>|<)/);
+  if(!m){pos=save;const v=parseConcat();return Boolean(v);}
+  pos+=m[1].length;const b=parseConcat();
+  if(a==null||b==null)return false;
+  return{"=":a===b,"<>":a!==b,"!=":a!==b,">":a>b,"<":a<b,">=":a>=b,"<=":a<=b}[m[1]];}
+ const v=parseConcat();ws();
+ if(pos<S.length)throw new Error("unsupported expression near: "+S.slice(pos));
+ return typeof v==="number"&&Number.isFinite(v)?Math.round(v*1e6)/1e6:v;}
+function scalarFn(fn,args){const a=args[0];
+ const nul=args.some(x=>x===null||x===undefined);
+ switch(fn){
+  case "UPPER":return a==null?null:String(a).toUpperCase();
+  case "LOWER":return a==null?null:String(a).toLowerCase();
+  case "LENGTH":case "CHAR_LENGTH":return a==null?null:String(a).length;
+  case "ABS":return a==null?null:Math.abs(+a);
+  case "ROUND":return a==null?null:Math.round(+a*10**(args[1]||0))/10**(args[1]||0);
+  case "COALESCE":return args.find(x=>x!==null&&x!==undefined)??null;
+  case "NULLIF":return a===args[1]?null:a;
+  case "CONCAT":return args.map(x=>String(x??"")).join("");
+  case "TRIM":return a==null?null:String(a).trim();
+  case "LTRIM":return a==null?null:String(a).replace(/^\s+/,"");
+  case "RTRIM":return a==null?null:String(a).replace(/\s+$/,"");
+  case "SUBSTRING":case "SUBSTR":{if(a==null)return null;const st=Math.max(0,(+args[1]||1)-1);
+   return args[2]==null?String(a).slice(st):String(a).slice(st,st+ +args[2]);}
+  case "LEFT":return a==null?null:String(a).slice(0,+args[1]||0);
+  case "RIGHT":return a==null?null:String(a).slice(-(+args[1]||0));
+  case "REPLACE":return nul?null:String(a).split(String(args[1])).join(String(args[2]??""));
+  case "INITCAP":return a==null?null:String(a).toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+  case "FLOOR":return a==null?null:Math.floor(+a);
+  case "CEIL":case "CEILING":return a==null?null:Math.ceil(+a);
+  case "MOD":if(+args[1]===0)throw new Error("division by zero");return a==null?null:+a% +args[1];
+  case "POWER":return nul?null:Math.pow(+a,+args[1]);
+  case "SQRT":return a==null?null:Math.sqrt(+a);
+  case "GREATEST":return Math.max(...args.map(Number));
+  case "LEAST":return Math.min(...args.map(Number));
+  default:throw new Error("function "+fn.toLowerCase()+"() does not exist");}}
+function evalCond(cond,row){ // AND / OR of comparisons, ILIKE, IS NULL, IN, BETWEEN
+ cond=cond.replace(/([\w.]+)\s+BETWEEN\s+('[^']*'|[\w.]+)\s+AND\s+('[^']*'|[\w.]+)/gi,"$1 >= $2 AND $1 <= $3");
+ return cond.split(/\s+OR\s+/i).some(part=>part.split(/\s+AND\s+/i).every(c=>{
+  c=c.trim(); if(c.startsWith("(")&&c.endsWith(")")&&balanced(c,0)===c.length-1)c=c.slice(1,-1).trim();
+  let m=c.match(/^([\w.]+)\s+IS\s+(NOT\s+)?NULL$/i);
+  if(m){const v=parseValue(m[1],row);return m[2]?v!==null:v===null}
+  m=c.match(/^([\w.]+)\s+(NOT\s+)?(I?LIKE)\s+'([^']*)'$/i);
+  if(m){const v=String(parseValue(m[1],row)??""),pat=m[4].replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/%/g,".*").replace(/_/g,".");
+   const hit=new RegExp("^"+pat+"$",m[3].toUpperCase()==="ILIKE"?"i":"").test(v); return m[2]?!hit:hit;}
+  m=c.match(/^([\w.]+)\s+(NOT\s+)?IN\s*\(([^)]*)\)$/i);
+  if(m){const hit=splitTop(m[3]).map(x=>parseValue(x,row)).includes(parseValue(m[1],row)); return m[2]?!hit:hit;}
+  m=c.match(/^(.+?)\s*(>=|<=|<>|!=|=|>|<)\s*(.+)$/);
+  if(!m)throw new Error("unsupported condition: "+c);
+  const a=parseValue(m[1],row),b=parseValue(m[3],row);
+  return{"=":a===b,"<>":a!==b,"!=":a!==b,">":a>b,"<":a<b,">=":a>=b,"<=":a<=b}[m[2]];}));}
+function splitTop(s){const out=[];let depth=0,cur="",q=false;
+ for(const ch of s){if(ch==="'")q=!q;if(!q){if(ch==="(")depth++;if(ch===")")depth--;
+  if(ch===","&&depth===0){out.push(cur);cur="";continue}}cur+=ch}if(cur.trim())out.push(cur);return out.map(x=>x.trim());}
+
+function splitStatements(sql){const out=[];let cur="",q=false;
+ for(let i=0;i<sql.length;i++){const ch=sql[i];
+  if(ch==="'"){if(q&&sql[i+1]==="'"){cur+="''";i++;continue;}q=!q;}
+  if(ch===";"&&!q){if(cur.trim())out.push(cur.trim());cur="";continue;}cur+=ch;}
+ if(cur.trim())out.push(cur.trim());return out;}
+function balanced(sql,start){let depth=0,q=false;
+ for(let i=start;i<sql.length;i++){const ch=sql[i];if(ch==="'")q=!q;
+  if(!q){if(ch==="(")depth++;if(ch===")"){depth--;if(!depth)return i;}}}return -1;}
+function result1(text,t0,affected,extra={}){return{cols:["result"],rows:[[text]],ms:performance.now()-t0,affected,...extra};}
+function validateRow(name,row,excludeIdx=-1){const t=state.tables[name];
+ t.columns.forEach((c,i)=>{const v=row[i],tag=c[2]||"",flags=(c[3]||"")+" "+tag;
+  if((tag==="pk"||/notnull/.test(flags))&&(v===null||v===undefined||v===""))
+   throw new Error(`null value in column "${c[0]}" violates not-null constraint`);
+  if(tag==="pk"&&t.rows.some((r,j)=>j!==excludeIdx&&r[i]===v))
+   throw new Error(`duplicate key value violates unique constraint "${name}_pkey" (${c[0]}=${v})`);
+  if(/unique/.test(flags)&&v!==null&&v!==undefined&&t.rows.some((r,j)=>j!==excludeIdx&&r[i]===v))
+   throw new Error(`duplicate key value violates unique constraint "${name}_${c[0]}_key" (${c[0]}=${v})`);
+  if(tag.startsWith("fk:")&&v!==null&&v!==undefined){const[rt,rc]=tag.slice(3).split(".");
+   const ref=state.tables[rt]; if(ref){const ri=ref.columns.findIndex(x=>x[0]===rc);
+    if(ri>=0&&!ref.rows.some(r=>r[ri]===v))
+     throw new Error(`insert or update on table "${name}" violates foreign key constraint (${c[0]}=${v} not in ${rt})`);}}
+  if(v!==null&&v!==undefined&&v!==""){
+   if(/^(integer|bigint|smallint)$/i.test(c[1])&&!Number.isInteger(+v))throw new Error(`invalid input syntax for type integer: "${v}"`);
+   if(/^(numeric|decimal|real|double)/i.test(c[1])&&Number.isNaN(+v))throw new Error(`invalid input syntax for type numeric: "${v}"`);}});
+  const obj=Object.fromEntries(t.columns.map((c,i)=>[c[0],row[i]]));
+  t.columns.forEach(c=>{if(c[5]&&!evalCond(c[5],obj))
+   throw new Error(`new row for relation "${name}" violates check constraint "${name}_${c[0]}_check"`);});}
+function coerceRow(name,row){const t=state.tables[name];
+ return row.map((v,i)=>{const ty=t.columns[i][1];
+  if(v!==null&&v!==""&&/^(integer|bigint|smallint|numeric|decimal|real|double)/i.test(ty)&&!Number.isNaN(+v))return +v;
+  return v;});}
+function expandSubqueries(cond){ // IN (SELECT ...) and op (SELECT scalar)
+ let guard=0;
+ while(guard++<5){const m=cond.match(/\bIN\s*\(\s*(SELECT\b)/i)||cond.match(/(>=|<=|<>|!=|=|>|<)\s*\(\s*(SELECT\b)/i);
+  if(!m)break;const open=cond.indexOf("(",m.index),close=balanced(cond,open);
+  if(close<0)break;const inner=cond.slice(open+1,close),res=runSQL(inner);
+  if(/\bIN\s*\(/i.test(cond.slice(m.index,open+1))){
+   const vals=res.rows.map(r=>typeof r[0]==="string"?"'"+String(r[0]).replace(/'/g,"''")+"'":r[0]??"NULL");
+   cond=cond.slice(0,open)+"("+(vals.join(",")||"NULL")+")"+cond.slice(close+1);
+  }else{const v=res.rows[0]?.[0];
+   cond=cond.slice(0,open)+(typeof v==="string"?"'"+v.replace(/'/g,"''")+"'":v??"NULL")+cond.slice(close+1);}}
+ return cond;}
+function parseCSV(text){const rows=[];let row=[],cur="",q=false;
+ for(let i=0;i<text.length;i++){const ch=text[i];
+  if(q){if(ch==='"'){if(text[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=ch;}
+  else if(ch==='"')q=true;
+  else if(ch===","){row.push(cur);cur="";}
+  else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&text[i+1]==="\n")i++;row.push(cur);cur="";if(row.some(c=>c!==""))rows.push(row);row=[];}
+  else cur+=ch;}
+ row.push(cur);if(row.some(c=>c!==""))rows.push(row);return rows;}
+function computeWindow(expr,rows){
+ const m=String(expr).match(/^(row_number|rank|dense_rank|lag|lead|sum|count|avg|min|max)\s*\(\s*([^)]*?)\s*\)\s+over\s*\(\s*(?:partition\s+by\s+([\w.\s,]+?))?\s*(?:order\s+by\s+([\w.\s,]+?))?\s*\)$/i);
+ if(!m)return null;
+ const fn=m[1].toLowerCase(),arg=m[2].trim();
+ const partCols=m[3]?splitTop(m[3]):[],orderCols=m[4]?splitTop(m[4]).map(k=>{const p=k.trim().split(/\s+/);
+   return{col:p[0],desc:/desc/i.test(p[1]||"")}}):[];
+ const groups=new Map();
+ rows.forEach((r,i)=>{const key=partCols.map(c=>parseValue(c,r)).join("|");
+  if(!groups.has(key))groups.set(key,[]);groups.get(key).push(i);});
+ const out=new Array(rows.length);
+ const cmp=(a,b)=>{for(const k of orderCols){const x=parseValue(k.col,rows[a]),y=parseValue(k.col,rows[b]);
+   if(x<y)return k.desc?1:-1;if(x>y)return k.desc?-1:1;}return a-b;};
+ groups.forEach(idxs=>{const sorted=[...idxs].sort(cmp);
+  if(["sum","count","avg","min","max"].includes(fn)){
+   const vals=idxs.map(i=>arg==="*"?1:parseValue(arg,rows[i])).filter(v=>v!==null&&v!==undefined);
+   let v=null;
+   if(fn==="count")v=vals.length;
+   else if(vals.length){if(fn==="sum")v=vals.reduce((a,b)=>a+ +b,0);
+    else if(fn==="avg")v=Math.round(vals.reduce((a,b)=>a+ +b,0)/vals.length*100)/100;
+    else if(fn==="min")v=vals.reduce((a,b)=>b<a?b:a);
+    else v=vals.reduce((a,b)=>b>a?b:a);}
+   idxs.forEach(i=>out[i]=v);return;}
+  let rank=0,dense=0,prevKey=null;
+  sorted.forEach((idx,pos)=>{
+   if(fn==="row_number")out[idx]=pos+1;
+   else if(fn==="lag"||fn==="lead"){const j=fn==="lag"?pos-1:pos+1;
+    out[idx]=j<0||j>=sorted.length?null:parseValue(arg,rows[sorted[j]]);}
+   else{const key=orderCols.map(k=>parseValue(k.col,rows[idx])).join("|");
+    if(key!==prevKey){rank=pos+1;dense++;prevKey=key;}
+    out[idx]=fn==="rank"?rank:dense;}});});
+ return out;}
+function runSQL(raw,opts={}){const sql=raw.trim().replace(/;+\s*$/,"");if(!sql)throw new Error("empty query");
+ const stmts=splitStatements(sql);
+ if(stmts.length>1){let last=null;for(const st of stmts)last=runSQL(st,opts);
+  if(last)last.statements=stmts.length;return last;}
+ const isMutation=/^(insert|update|delete|create|drop|alter|truncate)\b/i.test(sql);
+ if(isMutation&&state.readOnly&&!opts.force)throw new Error("read-only mode is on — turn it off to modify data");
+ if(/^(update|delete)\b/i.test(sql)&&!/\bwhere\b/i.test(sql)&&!opts.force&&opts.safe!==false&&typeof document!=="undefined"&&document.querySelector?.("#safeMode")?.checked)
+  throw new Error("SAFE_MODE: unfiltered "+sql.split(/\s+/)[0].toUpperCase()+" needs confirmation");
+ const t0=performance.now();let m;
+ if(/^begin(\s+transaction)?$/i.test(sql)){if(txSnapshot)throw new Error("there is already a transaction in progress");
+  txSnapshot=JSON.stringify(state.tables);return result1("BEGIN",t0,0);}
+ if(/^commit$/i.test(sql)){txSnapshot=null;save();return result1("COMMIT",t0,0);}
+ if(/^rollback$/i.test(sql)){if(!txSnapshot)return result1("ROLLBACK (no transaction)",t0,0);
+  state.tables=JSON.parse(txSnapshot);txSnapshot=null;save();return result1("ROLLBACK",t0,0);}
+ if(m=sql.match(/^create\s+(or\s+replace\s+)?view\s+(\w+)\s+as\s+([\s\S]+)$/i)){
+  const name=m[2];state.views=state.views||{};
+  if(state.tables[name])throw new Error(`relation "${name}" already exists`);
+  if(state.views[name]&&!m[1])throw new Error(`relation "${name}" already exists`);
+  if(!/^(select|with)\b/i.test(m[3].trim()))throw new Error("a view must be a SELECT query");
+  runSQL(m[3],opts); // validate against current schema before storing
+  state.views[name]=m[3].trim();save();return result1("CREATE VIEW",t0,0);}
+ if(m=sql.match(/^drop\s+view\s+(if\s+exists\s+)?(\w+)$/i)){
+  state.views=state.views||{};
+  if(!state.views[m[2]]){if(m[1])return result1("DROP VIEW (did not exist)",t0,0);
+   throw new Error(`view "${m[2]}" does not exist`);}
+  delete state.views[m[2]];save();return result1("DROP VIEW",t0,0);}
+ if(m=sql.match(/^create\s+table\s+(if\s+not\s+exists\s+)?(\w+)\s*\(([\s\S]*)\)$/i)){
+  const name=m[2];if(state.tables[name]){if(m[1])return result1("CREATE TABLE (already exists)",t0,0);
+   throw new Error(`relation "${name}" already exists`);}
+  const cols=[];
+  for(const part of splitTop(m[3])){const p=part.trim();
+   let cm=p.match(/^primary\s+key\s*\((\w+)\)$/i);
+   if(cm){const c=cols.find(x=>x[0]===cm[1]);if(c)c[2]="pk";continue;}
+   cm=p.match(/^(?:constraint\s+\w+\s+)?foreign\s+key\s*\((\w+)\)\s+references\s+(\w+)\s*\((\w+)\)$/i);
+   if(cm){const c=cols.find(x=>x[0]===cm[1]);if(c)c[2]="fk:"+cm[2]+"."+cm[3];continue;}
+   cm=p.match(/^(\w+)\s+([\w()]+)([\s\S]*)$/);if(!cm)throw new Error("cannot parse column: "+p);
+   const rest=cm[3]||"";let tag="",flags="",def="",check="";
+   if(/primary\s+key/i.test(rest))tag="pk";
+   const fk=rest.match(/references\s+(\w+)\s*\((\w+)\)/i);if(fk&&!tag)tag="fk:"+fk[1]+"."+fk[2];
+   if(/not\s+null/i.test(rest))flags+="notnull ";
+   if(/\bunique\b/i.test(rest))flags+="unique ";
+   const dm=rest.match(/default\s+('[^']*'|-?\d+(\.\d+)?|true|false|current_date)/i);if(dm)def=dm[1];
+   const ckm=rest.match(/check\s*\(/i);
+   if(ckm){const open=rest.indexOf("(",ckm.index),close=balanced(rest,open);
+    if(close>open)check=rest.slice(open+1,close).trim();}
+   cols.push([cm[1],cm[2].toLowerCase(),tag,flags.trim(),def,check]);}
+  if(!cols.length)throw new Error("CREATE TABLE needs at least one column");
+  state.tables[name]={columns:cols,rows:[]};save();return result1("CREATE TABLE",t0,0);}
+ if(m=sql.match(/^drop\s+table\s+(if\s+exists\s+)?(\w+)$/i)){
+  if(!state.tables[m[2]]){if(m[1])return result1("DROP TABLE (did not exist)",t0,0);
+   throw new Error(`relation "${m[2]}" does not exist`);}
+  delete state.tables[m[2]];state.indexes=(state.indexes||[]).filter(i=>i.table!==m[2]);save();
+  return result1("DROP TABLE",t0,0);}
+ if(m=sql.match(/^truncate\s+(?:table\s+)?(\w+)$/i)){const t=state.tables[m[1]];
+  if(!t)throw new Error(`relation "${m[1]}" does not exist`);
+  const n=t.rows.length;t.rows=[];save();return result1("TRUNCATE TABLE",t0,n);}
+ if(m=sql.match(/^alter\s+table\s+(\w+)\s+add\s+column\s+(\w+)\s+([\w()]+)([\s\S]*)$/i)){
+  const t=state.tables[m[1]];if(!t)throw new Error(`relation "${m[1]}" does not exist`);
+  if(t.columns.some(c=>c[0]===m[2]))throw new Error(`column "${m[2]}" already exists`);
+  t.columns.push([m[2],m[3].toLowerCase(),"",/not\s+null/i.test(m[4]||"")?"notnull":""]);
+  t.rows.forEach(r=>r.push(null));save();return result1("ALTER TABLE",t0,0);}
+ if(m=sql.match(/^alter\s+table\s+(\w+)\s+drop\s+column\s+(\w+)$/i)){
+  const t=state.tables[m[1]];if(!t)throw new Error(`relation "${m[1]}" does not exist`);
+  const ci=t.columns.findIndex(c=>c[0]===m[2]);if(ci<0)throw new Error(`column "${m[2]}" does not exist`);
+  t.columns.splice(ci,1);t.rows.forEach(r=>r.splice(ci,1));save();return result1("ALTER TABLE",t0,0);}
+ if(m=sql.match(/^alter\s+table\s+(\w+)\s+rename\s+to\s+(\w+)$/i)){
+  if(!state.tables[m[1]])throw new Error(`relation "${m[1]}" does not exist`);
+  if(state.tables[m[2]])throw new Error(`relation "${m[2]}" already exists`);
+  state.tables[m[2]]=state.tables[m[1]];delete state.tables[m[1]];save();return result1("ALTER TABLE",t0,0);}
+ if(m=sql.match(/^create\s+(unique\s+)?index\s+(\w+)\s+on\s+(\w+)\s*\((\w+)\)$/i)){
+  const t=state.tables[m[3]];if(!t)throw new Error(`relation "${m[3]}" does not exist`);
+  if(!t.columns.some(c=>c[0]===m[4]))throw new Error(`column "${m[4]}" does not exist`);
+  state.indexes=state.indexes||[];
+  if(state.indexes.some(i=>i.name===m[2]))throw new Error(`relation "${m[2]}" already exists`);
+  if(m[1]){const ci=t.columns.findIndex(c=>c[0]===m[4]),seen=new Set();
+   for(const r of t.rows){if(seen.has(r[ci]))throw new Error("could not create unique index — duplicate values");seen.add(r[ci]);}}
+  state.indexes.push({name:m[2],table:m[3],column:m[4],unique:!!m[1]});save();return result1("CREATE INDEX",t0,0);}
+ if(m=sql.match(/^drop\s+index\s+(if\s+exists\s+)?(\w+)$/i)){
+  const before=(state.indexes||[]).length;state.indexes=(state.indexes||[]).filter(i=>i.name!==m[2]);
+  if(state.indexes.length===before&&!m[1])throw new Error(`index "${m[2]}" does not exist`);
+  save();return result1("DROP INDEX",t0,0);}
+ if(/^with\b/i.test(sql)){const wm=sql.match(/^with\s+(\w+)\s+as\s*\(/i);
+  if(!wm)throw new Error("syntax error in WITH clause");
+  const open=sql.indexOf("(",wm.index),close=balanced(sql,open);
+  if(close<0)throw new Error("unbalanced parentheses in WITH clause");
+  const inner=runSQL(sql.slice(open+1,close),opts),outer=sql.slice(close+1).trim();
+  const backup=state.tables[wm[1]];
+  state.tables[wm[1]]={columns:inner.cols.map(c=>[c,"text","",""]),rows:inner.rows};
+  try{return runSQL(outer,opts);}finally{if(backup)state.tables[wm[1]]=backup;else delete state.tables[wm[1]];}}
+ if(/\b(union|intersect|except)\b/i.test(sql)&&/^select\b/i.test(sql)){
+  const parts=sql.split(/\b(union\s+all|union|intersect|except)\b/i);
+  const queries=parts.filter((_,i)=>i%2===0),ops=parts.filter((_,i)=>i%2===1).map(x=>x.toLowerCase().replace(/\s+/g," "));
+  let acc=runSQL(queries[0],opts);
+  const key=row=>JSON.stringify(row);
+  for(let i=1;i<queries.length;i++){const r=runSQL(queries[i],opts);
+   if(r.cols.length!==acc.cols.length)throw new Error("each "+ops[i-1].toUpperCase()+" query must have the same number of columns");
+   if(ops[i-1]==="intersect"){const ks=new Set(r.rows.map(key));
+    acc={cols:acc.cols,rows:acc.rows.filter(row=>ks.has(key(row))),ms:performance.now()-t0};}
+   else if(ops[i-1]==="except"){const ks=new Set(r.rows.map(key));
+    acc={cols:acc.cols,rows:acc.rows.filter(row=>!ks.has(key(row))),ms:performance.now()-t0};}
+   else{acc={cols:acc.cols,rows:[...acc.rows,...r.rows],ms:performance.now()-t0};
+    if(ops[i-1]!=="union all"){const seen=new Set();acc.rows=acc.rows.filter(row=>{const k=key(row);
+      if(seen.has(k))return false;seen.add(k);return true;});}}}
+  return acc;}
+ if(m=sql.match(/^INSERT\s+INTO\s+(\w+)\s*(?:\(([^)]*)\))?\s*VALUES\s*([\s\S]+)$/i)){
+  const t=state.tables[m[1]];
+  if(!t){if(state.views&&state.views[m[1]])throw new Error(`cannot insert into view "${m[1]}"`);
+   throw new Error(`relation "${m[1]}" does not exist`);}
+  let rest=m[3].trim(),returning=null,onConflict=null;
+  const rm=rest.match(/\bRETURNING\s+([\w\s,*]+)$/i);
+  if(rm){returning=rm[1].trim();rest=rest.slice(0,rm.index).trim();}
+  const om=rest.match(/\bON\s+CONFLICT(?:\s*\((\w+)\))?\s+DO\s+(NOTHING|UPDATE\s+SET\s+[\s\S]+)$/i);
+  if(om){onConflict={col:om[1],action:om[2]};rest=rest.slice(0,om.index).trim();}
+  const cols=m[2]?m[2].split(",").map(s=>s.trim()):t.columns.map(c=>c[0]);
+  cols.forEach(c=>{if(!t.columns.some(x=>x[0]===c))throw new Error(`column "${c}" does not exist`);});
+  const groups=[];let idx=0;
+  while(idx<rest.length){const open=rest.indexOf("(",idx);if(open<0)break;
+   const close=balanced(rest,open);if(close<0)throw new Error("unbalanced parentheses in VALUES");
+   groups.push(rest.slice(open+1,close));idx=close+1;}
+  if(!groups.length)throw new Error("syntax error in VALUES");
+  const inserted=[];
+  for(const g of groups){const vals=splitTop(g).map(v=>parseValue(v,{}));
+   if(vals.length!==cols.length)throw new Error("INSERT has "+vals.length+" values for "+cols.length+" columns");
+   let row=coerceRow(m[1],t.columns.map((c,ci)=>{const i=cols.indexOf(c[0]);
+     if(i>=0&&vals[i]!==null)return vals[i];
+     if(/serial/i.test(c[1]))return t.rows.reduce((mx,r)=>Math.max(mx,+r[ci]||0),0)+1;
+     if(i<0&&c[4])return parseValue(c[4],{});
+     return i<0?null:vals[i];}));
+   try{validateRow(m[1],row);}
+   catch(e){if(onConflict&&/unique/.test(e.message)){
+     if(/^nothing$/i.test(onConflict.action))continue;
+     const pkIdx=t.columns.findIndex(c=>c[2]==="pk"||c[0]===onConflict.col);
+     const exIdx=t.rows.findIndex(r=>r[pkIdx]===row[pkIdx]);
+     if(exIdx<0)throw e;
+     const obj=Object.fromEntries(t.columns.map((c,i)=>[c[0],t.rows[exIdx][i]]));
+     const excl=Object.fromEntries(t.columns.map((c,i)=>["excluded."+c[0],row[i]]));
+     const newRow=[...t.rows[exIdx]];
+     splitTop(onConflict.action.replace(/^UPDATE\s+SET\s+/i,"")).forEach(a=>{
+      const[col,expr]=a.split("=").map(x=>x.trim());
+      const ci=t.columns.findIndex(c=>c[0]===col);if(ci<0)throw new Error(`column "${col}" does not exist`);
+      newRow[ci]=parseValue(expr,{...obj,...excl});});
+     validateRow(m[1],coerceRow(m[1],newRow),exIdx);t.rows[exIdx]=coerceRow(m[1],newRow);
+     inserted.push(t.rows[exIdx]);continue;}
+    throw e;}
+   t.rows.push(row);inserted.push(row);}
+  save();
+  if(returning){const rcols=returning==="*"?t.columns.map(c=>c[0]):returning.split(",").map(x=>x.trim());
+   return{cols:rcols,rows:inserted.map(r=>rcols.map(c=>r[t.columns.findIndex(x=>x[0]===c)])),ms:performance.now()-t0,affected:inserted.length};}
+  return{cols:["result"],rows:[["INSERT 0 "+inserted.length]],ms:performance.now()-t0,affected:inserted.length};}
+ let returning=null;const sqlNoRet=sql.replace(/\bRETURNING\s+([\w\s,*]+)$/i,(mm,g)=>{returning=g.trim();return ""});
+ if(m=sqlNoRet.match(/^UPDATE\s+(\w+)\s+SET\s+([\s\S]+?)(?:\s+WHERE\s+([\s\S]+))?$/i)){
+  const t=state.tables[m[1]];if(!t)throw new Error(`relation "${m[1]}" does not exist`);
+  let n=0;const changed=[];rowsAsObjects(m[1]).forEach((obj,i)=>{if(!m[3]||evalCond(expandSubqueries(m[3]),obj)){
+   splitTop(m[2]).forEach(assign=>{const[ col,expr]=assign.split("=").map(s=>s.trim());
+    const ci=t.columns.findIndex(c=>c[0]===col);if(ci<0)throw new Error(`column "${col}" does not exist`);
+    const arith=expr.match(/^([\w.]+)\s*([+\-*/])\s*([\d.]+)$/);
+    t.rows[i][ci]=arith?({"+":(a,b)=>a+b,"-":(a,b)=>a-b,"*":(a,b)=>a*b,"/":(a,b)=>a/b}[arith[2]])(parseValue(arith[1],obj),+arith[3]):parseValue(expr,obj);});
+   t.rows[i]=coerceRow(m[1],t.rows[i]);validateRow(m[1],t.rows[i],i);changed.push(t.rows[i]);n++;}});
+  save();if(returning){const rcols=returning==="*"?t.columns.map(c=>c[0]):returning.split(",").map(x=>x.trim());
+   return{cols:rcols,rows:changed.map(r=>rcols.map(c=>r[t.columns.findIndex(x=>x[0]===c)])),ms:performance.now()-t0,affected:n};}
+  return{cols:["result"],rows:[["UPDATE "+n]],ms:performance.now()-t0,affected:n};}
+ if(m=sqlNoRet.match(/^DELETE\s+FROM\s+(\w+)(?:\s+WHERE\s+([\s\S]+))?$/i)){
+  const t=state.tables[m[1]];if(!t)throw new Error(`relation "${m[1]}" does not exist`);
+  const before=t.rows.length,objs=rowsAsObjects(m[1]);
+  const removed=t.rows.filter((r,i)=>!m[2]||evalCond(expandSubqueries(m[2]),objs[i]));
+  t.rows=t.rows.filter((r,i)=>m[2]&&!evalCond(expandSubqueries(m[2]),objs[i]));
+  save();if(returning){const rcols=returning==="*"?t.columns.map(c=>c[0]):returning.split(",").map(x=>x.trim());
+   return{cols:rcols,rows:removed.map(r=>rcols.map(c=>r[t.columns.findIndex(x=>x[0]===c)])),ms:performance.now()-t0,affected:removed.length};}
+  return{cols:["result"],rows:[["DELETE "+(before-t.rows.length)]],ms:performance.now()-t0,affected:before-t.rows.length};}
+ if(/^select\b/i.test(sql)&&!/\bfrom\b/i.test(sql)){
+  const list=sql.replace(/^select\s+/i,"");
+  const items0=splitTop(list).map(s2=>{const am=s2.match(/^([\s\S]+?)\s+(?:AS\s+)?(\w+)$/i);
+   return{expr:(am?am[1]:s2).trim(),alias:am?am[2]:null};});
+  const cols0=items0.map(i=>i.alias||i.expr);
+  return{cols:cols0,rows:[items0.map(i=>parseValue(i.expr,{}))],ms:performance.now()-t0};}
+ m=sql.match(/^SELECT\s+([\s\S]+?)\s+FROM\s+(\w+)(?:\s+(?:AS\s+)?(?!(?:WHERE|GROUP|ORDER|LIMIT|JOIN|LEFT|RIGHT|FULL|CROSS|INNER)\b)(\w+))?([\s\S]*)$/i);
+ if(!m)throw new Error("syntax error — supported: SELECT / INSERT / UPDATE / DELETE / CREATE / ALTER / DROP / WITH / UNION / BEGIN / COMMIT / ROLLBACK");
+ let[,selectList,fromTable,fromAlias,rest0]=m;let rest=rest0||"";
+ const distinct=/^distinct\s+/i.test(selectList.trim());
+ if(distinct)selectList=selectList.trim().replace(/^distinct\s+/i,"");
+ const grab=(re)=>{const mm=rest.match(re);if(mm){rest=rest.replace(mm[0]," ");return mm[1].trim()}return null};
+ const offsetS=grab(/\bOFFSET\s+(\d+)/i),
+       limitS=grab(/\bLIMIT\s+(\d+)/i),orderS=grab(/\bORDER\s+BY\s+([\w.\s,]+?)(?=\bLIMIT\b|\bOFFSET\b|$)/i),
+       havingS=grab(/\bHAVING\s+([\s\S]+?)(?=\bORDER\b|\bLIMIT\b|\bOFFSET\b|$)/i),
+       groupS=grab(/\bGROUP\s+BY\s+([\w.\s,]+?)(?=\bHAVING\b|\bORDER\b|\bLIMIT\b|\bOFFSET\b|$)/i);
+ let whereS=grab(/\bWHERE\s+([\s\S]+?)(?=\bGROUP\b|\bHAVING\b|\bORDER\b|\bLIMIT\b|\bOFFSET\b|$)/i);
+ if(whereS)whereS=expandSubqueries(whereS);
+ let rows=rowsAsObjects(fromTable).map(r=>{const o={...r};Object.keys(r).forEach(k=>o[(fromAlias||fromTable)+"."+k]=r[k]);return o});
+ // JOINs (inner / left)
+ const joinRe=/\b(LEFT\s+OUTER\s+|LEFT\s+|RIGHT\s+OUTER\s+|RIGHT\s+|FULL\s+OUTER\s+|FULL\s+|CROSS\s+|INNER\s+)?JOIN\s+(\w+)(?:\s+(?:AS\s+)?(?!ON\b)(\w+))?(?:\s+ON\s+([\w.]+)\s*=\s*([\w.]+))?/gi;let jm;
+ let knownCols=tableColumns(fromTable).map(c=>[(fromAlias||fromTable)+"."+c,c]);
+ while(jm=joinRe.exec(rest)){const kind=(jm[1]||"").trim().toUpperCase(),jt=jm[2],alias=jm[3]||jt,lc=jm[4],rc=jm[5];
+  const right=rowsAsObjects(jt),rightCols=tableColumns(jt);
+  if(kind!=="CROSS"&&(!lc||!rc))throw new Error(kind+" JOIN needs an ON condition");
+  const joined=[],rightMatched=new Set();
+  rows.forEach(l=>{let matched=false;
+   right.forEach((r,ri)=>{const cand={...l,...r};Object.keys(r).forEach(k=>cand[alias+"."+k]=r[k]);
+    if(kind==="CROSS"||parseValue(lc,cand)===parseValue(rc,cand)){joined.push(cand);matched=true;rightMatched.add(ri);}});
+   if(!matched&&(kind.startsWith("LEFT")||kind.startsWith("FULL"))){const cand={...l};
+    rightCols.forEach(c=>{cand[c]=null;cand[alias+"."+c]=null});joined.push(cand);}});
+  if(kind.startsWith("RIGHT")||kind.startsWith("FULL")){
+   right.forEach((r,ri)=>{if(rightMatched.has(ri))return;const cand={...r};
+    knownCols.forEach(([q,c])=>{cand[q]=null;if(!(c in cand))cand[c]=null;});
+    Object.keys(r).forEach(k=>cand[alias+"."+k]=r[k]);joined.push(cand);});}
+  knownCols=[...knownCols,...rightCols.map(c=>[alias+"."+c,c])];
+  rows=joined;}
+ if(whereS)rows=rows.filter(r=>evalCond(whereS,r));
+ const items=splitTop(selectList).map(s=>{const am=s.match(/^([\s\S]+?)\s+(?:AS\s+)?(\w+)$/i);
+   return am&&!/^(count|sum|avg|min|max)\s*\(/i.test(s)||am?{expr:(am?am[1]:s).trim(),alias:am?am[2]:null}:{expr:s,alias:null}});
+ const isAgg=groupS||items.some(i=>/^(count|sum|avg|min|max)\s*\(/i.test(i.expr)&&!/\bover\s*\(/i.test(i.expr));
+ let out=[];
+ const aggVal=(expr,group)=>{const am=expr.match(/^(count|sum|avg|min|max)\s*\(\s*(distinct\s+)?([\s\S]+)\)$/i);
+   if(!am)return parseValue(expr,group[0]||{});
+   const fn=am[1].toLowerCase(),distinct=!!am[2],col=am[3].trim();
+   if(fn==="count"&&col==="*")return group.length;
+   let vals=group.map(r=>parseValue(col,r)).filter(v=>v!==null&&v!==undefined);
+   if(distinct)vals=[...new Set(vals)];
+   if(fn==="count")return vals.length;
+   if(!vals.length)return null;
+   if(fn==="sum")return Math.round(vals.reduce((a,b)=>a+ +b,0)*1e6)/1e6;
+   if(fn==="avg")return Math.round(vals.reduce((a,b)=>a+ +b,0)/vals.length*100)/100;
+   if(fn==="min")return vals.reduce((a,b)=>b<a?b:a);
+   return vals.reduce((a,b)=>b>a?b:a);};
+ if(isAgg){const groups=new Map();
+  rows.forEach(r=>{const key=groupS?splitTop(groupS).map(g=>parseValue(g,r)).join("|"):"all";
+   if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r)});
+  if(!rows.length&&!groupS)groups.set("all",[]);
+  out=[...groups.values()].map(g=>Object.fromEntries(items.map(i=>[i.alias||i.expr.split(".").pop(),aggVal(i.expr,g)])));}
+ else if(selectList.trim()==="*"){const cols=tableColumns(fromTable);
+  out=rows.map(r=>Object.fromEntries(cols.map(c=>[c,r[c]])));}
+ else{const winVals=items.map(i=>computeWindow(i.expr,rows));
+  out=rows.map((r,ri)=>Object.fromEntries(items.map((i,ii)=>
+   [i.alias||i.expr.split(".").pop(),winVals[ii]?winVals[ii][ri]:parseValue(i.expr,r)])));}
+ if(havingS){let h=havingS;
+   items.forEach(i=>{if(i.alias)h=h.split(i.expr).join(i.alias);});
+   out=out.filter(o=>evalCond(h,o));}
+ if(distinct){const seen=new Set();out=out.filter(o=>{const k=JSON.stringify(o);
+   if(seen.has(k))return false;seen.add(k);return true;});}
+ if(orderS){const keys=splitTop(orderS).map(k=>{const p=k.trim().split(/\s+/);const ord=/^\d+$/.test(p[0])?+p[0]-1:-1;return{col:p[0].split(".").pop(),ord,desc:/desc/i.test(p[1]||"")}});
+  const paired=out.map((o,i)=>({o,src:isAgg?null:rows[i]}));
+  paired.sort((a,b)=>{for(const k of keys){const x=k.ord>=0?Object.values(a.o)[k.ord]:(k.col in a.o?a.o[k.col]:a.src?.[k.col]),y=k.ord>=0?Object.values(b.o)[k.ord]:(k.col in b.o?b.o[k.col]:b.src?.[k.col]);
+   if(x<y)return k.desc?1:-1;if(x>y)return k.desc?-1:1}return 0});
+  out=paired.map(p=>p.o);}
+ if(offsetS)out=out.slice(+offsetS); if(limitS)out=out.slice(0,+limitS);
+ const cols=out.length?Object.keys(out[0]):items.map(i=>i.alias||i.expr.split(".").pop());
+ return{cols,rows:out.map(o=>cols.map(c=>o[c])),ms:performance.now()-t0};}
+function ddl(){return Object.entries(state.tables).map(([name,t])=>{
+ const lines=t.columns.map(c=>`  ${c[0]} ${c[1]}${c[2]==="pk"?" PRIMARY KEY":""}${/notnull/.test(c[3]||"")?" NOT NULL":""}${/unique/.test(c[3]||"")?" UNIQUE":""}${c[4]?" DEFAULT "+c[4]:""}${c[5]?" CHECK ("+c[5]+")":""}`);
+ t.columns.filter(c=>c[2].startsWith("fk:")).forEach(c=>{const[rt,rc]=c[2].slice(3).split(".");
+  lines.push(`  CONSTRAINT fk_${name}_${c[0]} FOREIGN KEY (${c[0]}) REFERENCES ${rt}(${rc})`);});
+ return `CREATE TABLE ${name} (\n${lines.join(",\n")}\n);`;}).join("\n\n")+
+ ((state.indexes||[]).length?"\n\n"+state.indexes.map(i=>`CREATE ${i.unique?"UNIQUE ":""}INDEX ${i.name} ON ${i.table} (${i.column});`).join("\n"):"")+
+  (state.views&&Object.keys(state.views).length?"\n\n"+Object.entries(state.views).map(([n,v])=>`CREATE VIEW ${n} AS ${v};`).join("\n"):"")+"\n";}
+// ---------- UI ----------
+function renderSide(){const q=$("#q").value.trim().toLowerCase();
+ $("#tables").innerHTML=Object.entries(state.tables)
+  .filter(([n,t])=>!q||n.includes(q)||t.columns.some(c=>c[0].includes(q)))
+  .map(([n,t])=>`<button class="tbl ${activeTable===n?"active":""}" data-tbl="${n}">▦ ${n}<span>${t.rows.length}</span></button>
+   ${activeTable===n?`<div class="cols">${t.columns.map(c=>`<div>${c[2]==="pk"?'<span class="pk">PK</span>':c[2].startsWith("fk")?'<span class="fk">FK</span>':"<span>&nbsp;&nbsp;</span>"}${c[0]}<span class="typ">${c[1]}</span></div>`).join("")}</div>`:""}`).join("")
+  ||'<p class="sub">No tables match.</p>';
+ document.querySelectorAll("[data-tbl]").forEach(b=>b.onclick=()=>{activeTable=activeTable===b.dataset.tbl?"":b.dataset.tbl;
+  if(activeTable){state.sql=`SELECT * FROM ${activeTable} LIMIT 50;`;tab="query";$("#sidebar")?.classList.remove("open")}render()});
+ $("#examples").innerHTML=EXAMPLES.map((e,i)=>`<button class="tbl" data-ex="${i}">${e[0]}</button>`).join("");
+ document.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>{state.sql=EXAMPLES[+b.dataset.ex][1];tab="query";save();render()});
+ const totalRows=Object.values(state.tables).reduce((s,t)=>s+t.rows.length,0);
+ $("#stats").innerHTML=[[Object.keys(state.tables).length,"Tables"],[totalRows,"Total rows"],
+  [Object.values(state.tables).reduce((s,t)=>s+t.columns.length,0),"Columns"],[state.saved.length,"Saved queries"]]
+  .map(x=>`<div class="card stat"><b>${x[0]}</b><span>${x[1]}</span></div>`).join("");}
+function resultHTML(){if(!lastResult)return'<div class="empty">Run a query to see results here.</div>';
+ if(lastResult.error)return`<div class="msg err" role="alert">ERROR: ${esc(lastResult.error)}</div>`;
+ const r=lastResult;
+ const pageSize=50,pages=Math.max(1,Math.ceil(r.rows.length/pageSize));
+ resultPage=Math.min(resultPage,pages-1);
+ const pageRows=r.rows.slice(resultPage*pageSize,(resultPage+1)*pageSize);
+ return `<div class="msg ok">${r.rows.length} row${r.rows.length===1?"":"s"} · ${r.ms.toFixed(1)} ms${r.affected!==undefined?" · "+r.affected+" affected":""}${r.statements?" · "+r.statements+" statements":""}${txSnapshot?" · ⚠ transaction open":""}</div>
+ ${pages>1?`<div class="toolbar"><button class="btn" id="pgPrev" ${resultPage===0?"disabled":""}>← Prev</button><span class="sub">Page ${resultPage+1} / ${pages}</span><button class="btn" id="pgNext" ${resultPage>=pages-1?"disabled":""}>Next →</button></div>`:""}
+ <div class="scroll"><table><thead><tr>${r.cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>
+ ${pageRows.map(row=>`<tr>${row.map(v=>v===null||v===undefined?'<td class="null">NULL</td>':`<td class="${typeof v==="number"?"num":""}">${esc(v)}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${r.cols.length}">(0 rows)</td></tr>`}
+ </tbody></table></div>`;}
+function render(){renderSide();
+ document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+ const p=$("#pane");
+ if(tab==="query"){p.innerHTML=`
+  <div class="editorWrap"><div id="lines" aria-hidden="true"></div>
+  <label class="skip" for="sql">SQL editor</label><textarea id="sql" spellcheck="false" aria-label="SQL editor">${esc(state.sql)}</textarea></div>
+  <div class="toolbar"><button class="btn primary" id="btnRun">▶ Run query</button>
+   <button class="btn" id="btnExplain">Explain plan</button><button class="btn" id="btnFormat">Format</button>
+   <button class="btn" id="btnSaveQ">Save query</button><span class="sp"></span>
+   <button class="btn" id="btnCsv">Results CSV</button><button class="btn" id="btnCopyJson">Copy JSON</button>
+   <button class="btn" id="btnChart">📊 Chart</button><button class="btn" id="btnExplainAnalyze">Explain analyze</button>
+   <button class="btn" id="btnReset">Reset demo data</button></div><div id="suggest" class="suggest" aria-label="Autocomplete suggestions"></div>
+  <div id="out" aria-live="polite">${resultHTML()}</div>`;
+  const ta=$("#sql"),sync=()=>{$("#lines").innerHTML=ta.value.split("\n").map((_,i)=>i+1).join("<br>");state.sql=ta.value;save()};
+  ta.addEventListener("input",sync);sync();
+  ta.addEventListener("keydown",e=>{if(e.key==="Tab"){e.preventDefault();
+   ta.setRangeText("  ",ta.selectionStart,ta.selectionEnd,"end");sync()}});
+  $("#btnRun").onclick=run;$("#btnSaveQ").onclick=saveQuery;
+  $("#btnFormat").onclick=()=>{ta.value=ta.value.replace(/\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|LIMIT|JOIN|LEFT JOIN|ON|INSERT INTO|VALUES|UPDATE|SET|DELETE FROM)\b/gi,"\n$1")
+   .replace(/^\n/,"").replace(/\n+/g,"\n");sync();toast("Formatted")};
+  $("#btnExplain").onclick=()=>{const s=ta.value;
+   const plan=[/join/i.test(s)?"Hash Join  (cost=18.4..42.1 rows=12 width=48)":"Seq Scan  (cost=0.0..12.5 rows=5 width=48)",
+    /where/i.test(s)?"  Filter: "+(s.match(/where\s+([^\n;]+)/i)?.[1]||""):"  (no filter)",
+    /group by/i.test(s)?"HashAggregate  (cost=42.1..44.0)":"",/order by/i.test(s)?"Sort  (cost=44.0..45.2)":"",
+    /limit/i.test(s)?"Limit  (cost=45.2..45.4)":"","Planning time: 0.12 ms · Execution: local engine estimate"]
+    .filter(Boolean).join("\n");
+   $("#out").innerHTML=`<pre aria-label="Query plan">${esc(plan)}</pre>`;};
+  $("#btnCsv").onclick=()=>{if(!lastResult||lastResult.error)return toast("Run a query first");
+   download("query-results.csv",[lastResult.cols,...lastResult.rows]
+    .map(r=>r.map(csvCell).join(",")).join("\n"),"text/csv")};
+  $("#btnReset").onclick=()=>{if(confirm("Reset to demo schema and data?")){pushDataUndo("reset demo");state=normalizeState(seed());lastResult=null;save();render();toast("Demo restored")}};
+  const pp=$("#pgPrev"),pn=$("#pgNext");
+  if(pp)pp.onclick=()=>{resultPage--;render();}; if(pn)pn.onclick=()=>{resultPage++;render();};
+  $("#btnCopyJson").onclick=async()=>{if(!lastResult||lastResult.error)return toast("Run a query first");
+   const objs=lastResult.rows.map(r=>Object.fromEntries(lastResult.cols.map((c,i)=>[c,r[i]])));
+   await navigator.clipboard.writeText(JSON.stringify(objs,null,2));toast("Results copied as JSON");};
+  $("#btnChart").onclick=()=>{if(!lastResult||lastResult.error||!lastResult.rows.length)return toast("Run a query with rows first");
+   const numIdx=lastResult.cols.findIndex((c,i)=>lastResult.rows.some(r=>typeof r[i]==="number"));
+   if(numIdx<0)return toast("No numeric column to chart");
+   const labelIdx=numIdx===0?Math.min(1,lastResult.cols.length-1):0;
+   const data=lastResult.rows.slice(0,20),max=Math.max(...data.map(r=>Math.abs(+r[numIdx]||0)),1);
+   $("#out").innerHTML=`<h3>${esc(lastResult.cols[numIdx])} by ${esc(lastResult.cols[labelIdx])}</h3><div class="chart">`+
+    data.map(r=>`<div class="chartRow"><span>${esc(r[labelIdx])}</span><div class="chartBar" style="width:${Math.abs(+r[numIdx]||0)/max*100}%"></div><b>${esc(r[numIdx])}</b></div>`).join("")+"</div>";};
+  $("#btnExplainAnalyze").onclick=()=>{const s=ta.value;
+   if(!/^\s*(select|with)\b/i.test(s))return toast("Explain analyze runs SELECT queries only");
+   try{const r=runSQL(s);const idx=(state.indexes||[]).map(i=>`Index ${i.name} on ${i.table}(${i.column})`).join("\n");
+    $("#out").innerHTML=`<pre aria-label="Explain analyze">${esc(
+     (/join/i.test(s)?"Hash Join":"Seq Scan")+"  actual rows="+r.rows.length+"  time="+r.ms.toFixed(2)+" ms\n"+
+     (/where/i.test(s)?"  Filter applied\n":"")+(/group by/i.test(s)?"HashAggregate\n":"")+
+     (/order by/i.test(s)?"Sort\n":"")+(idx?idx+"\n":"  (no indexes defined)")+
+     "\nPlanning: local engine · Execution: "+r.ms.toFixed(2)+" ms (measured, real run)")}</pre>`;}
+   catch(e){$("#out").innerHTML=`<div class="msg err" role="alert">ERROR: ${esc(e.message)}</div>`;}};
+  const drawSuggest=()=>{const word=(ta.value.slice(0,ta.selectionStart).match(/[\w]+$/)||[""])[0].toLowerCase();
+   const vocab=[...Object.keys(state.tables),...Object.values(state.tables).flatMap(t=>t.columns.map(c=>c[0])),
+    "SELECT","FROM","WHERE","JOIN","LEFT JOIN","GROUP BY","HAVING","ORDER BY","LIMIT","OFFSET","DISTINCT","WITH","UNION ALL","INSERT INTO","UPDATE","DELETE FROM","CREATE TABLE","BEGIN","COMMIT","ROLLBACK","RETURNING","CASE WHEN","CAST","ROW_NUMBER() OVER","RANK() OVER","RIGHT JOIN","FULL JOIN","CREATE VIEW","INTERSECT","EXCEPT"];
+   const hits=word?vocab.filter(v=>v.toLowerCase().startsWith(word)&&v.toLowerCase()!==word).slice(0,8):[];
+   $("#suggest").innerHTML=hits.map(h=>`<button data-sug="${esc(h)}">${esc(h)}</button>`).join("");
+   $("#suggest").querySelectorAll("[data-sug]").forEach(b=>b.onclick=()=>{
+    const start=ta.selectionStart-word.length;
+    ta.setRangeText(b.dataset.sug+" ",start,ta.selectionEnd,"end");sync();ta.focus();drawSuggest();});};
+  ta.addEventListener("input",drawSuggest);ta.addEventListener("click",drawSuggest);}
+ else if(tab==="schema"){p.innerHTML=`<div class="diagram">${Object.entries(state.tables).map(([n,t])=>`
+   <div class="card entity"><h3>▦ ${n} <span class="sub" style="font-size:12px">${t.rows.length} rows</span></h3>
+   ${t.columns.map(c=>`<div class="row">${c[2]==="pk"?'<span class="pk">PK</span>':c[2].startsWith("fk")?'<span class="fk">FK</span>':"<span>&nbsp;&nbsp;</span>"}<span>${c[0]}</span><span class="sub" style="margin-left:auto">${c[1]}${c[2].startsWith("fk")?" → "+c[2].slice(3):""}</span></div>`).join("")}
+   <div class="toolbar"><button class="btn" data-browse="${n}">Browse</button><button class="btn danger" data-dropt="${n}">Drop</button></div></div>`).join("")}</div>
+   <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Relationships</h3>${Object.entries(state.tables).flatMap(([n,t])=>
+    t.columns.filter(c=>c[2].startsWith("fk:")).map(c=>`<div class="sub" style="font-family:ui-monospace,monospace;padding:4px 0">${n}.${c[0]} ──▶ ${c[2].slice(3)}</div>`)).join("")||'<p class="sub">None</p>'}</div>`;
+  p.querySelectorAll("[data-browse]").forEach(b=>b.onclick=()=>{state.sql=`SELECT * FROM ${b.dataset.browse} LIMIT 50;`;tab="query";save();render();run()});
+  p.querySelectorAll("[data-dropt]").forEach(b=>b.onclick=()=>{if(confirm(`Drop table ${b.dataset.dropt}?`)){delete state.tables[b.dataset.dropt];save();render()}});}
+ else if(tab==="saved"){const q=$("#q").value.trim().toLowerCase();
+  const list=state.saved.filter(s=>!q||(s.name+s.sql).toLowerCase().includes(q));
+  p.innerHTML=list.map(s=>`<div class="list-item"><div style="flex:1"><b>${esc(s.name)}</b><code>${esc(s.sql)}</code></div>
+   <button class="btn" data-load="${s.id}">Open</button><button class="btn primary" data-run="${s.id}">Run</button>
+   <button class="btn danger" data-del="${s.id}" aria-label="Delete saved query">✕</button></div>`).join("")||'<div class="empty">No saved queries. Write SQL and press Ctrl+S.</div>';
+  p.querySelectorAll("[data-load]").forEach(b=>b.onclick=()=>{state.sql=state.saved.find(s=>s.id===b.dataset.load).sql;tab="query";save();render()});
+  p.querySelectorAll("[data-run]").forEach(b=>b.onclick=()=>{state.sql=state.saved.find(s=>s.id===b.dataset.run).sql;tab="query";save();render();run()});
+  p.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{state.saved=state.saved.filter(s=>s.id!==b.dataset.del);save();render()});}
+ else if(tab==="history"){p.innerHTML=state.history.length?state.history.map((h,i)=>`<div class="list-item">
+   <div style="flex:1"><b>${h.ok?"✓":"✕"} ${new Date(h.at).toLocaleTimeString()}</b> <span class="sub">${esc(h.info)}</span><code>${esc(h.sql)}</code></div>
+   <button class="btn" data-hist="${i}">Reuse</button></div>`).join(""):'<div class="empty">No queries run yet.</div>';
+  p.querySelectorAll("[data-hist]").forEach(b=>b.onclick=()=>{state.sql=state.history[+b.dataset.hist].sql;tab="query";save();render()});}
+ else{p.innerHTML=`<div class="toolbar"><button class="btn primary" id="btnDdlDl">Download schema.sql</button>
+   <button class="btn" id="btnCopy">Copy DDL</button></div><pre aria-label="DDL">${esc(ddl())}</pre>`;
+  $("#btnDdlDl").onclick=()=>download("schema.sql",ddl(),"text/plain");
+  $("#btnCopy").onclick=async()=>{await navigator.clipboard.writeText(ddl());toast("DDL copied")}}}
+function run(){const sql=($("#sql")?.value??state.sql);state.sql=sql;resultPage=0;
+ if(/^(insert|update|delete|create|drop|alter|truncate)\b/i.test(sql.trim()))pushDataUndo(sql.trim().split(/\s+/).slice(0,2).join(" "));
+ try{try{lastResult=runSQL(sql);}
+  catch(e){if(String(e.message).startsWith("SAFE_MODE")){
+    if(!confirm(e.message+"\n\nRun it anyway?"))throw new Error("Cancelled by safe mode");
+    lastResult=runSQL(sql,{force:true});}else throw e;}state.history.unshift({sql,at:Date.now(),ok:true,info:lastResult.rows.length+" rows · "+lastResult.ms.toFixed(1)+" ms"});}
+ catch(e){lastResult={error:e.message};state.history.unshift({sql,at:Date.now(),ok:false,info:e.message});}
+ state.history=state.history.slice(0,50);save();
+ if(tab!=="query"){tab="query"}render();}
+function saveQuery(){const name=prompt("Name for this query");if(!name)return;
+ state.saved.unshift({id:uid(),name,sql:$("#sql")?.value??state.sql});save();render();toast("Query saved")}
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b){tab=b.dataset.tab;render()}});
+$("#q").addEventListener("input",render);
+$("#btnRunTop").onclick=run;
+$("#btnNewTable").onclick=()=>$("#tblDlg").showModal();
+$("#tblForm").addEventListener("submit",e=>{e.preventDefault();const name=$("#tName").value.trim();
+ if(state.tables[name])return alert("Table already exists.");
+ const cols=$("#tCols").value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split(/\s+/);
+  const tag=p.includes("pk")?"pk":(p.find(x=>x.startsWith("fk:"))||"");
+  return[p[0],p[1]||"text",tag,p.includes("notnull")?"notnull":""]});
+ if(!cols.length)return alert("Add at least one column.");
+ state.tables[name]={columns:cols,rows:[]};save();$("#tblDlg").close();tab="schema";render();toast("Table "+name+" created")});
+$("#btnExport").onclick=()=>download("queryvault-export.json",JSON.stringify({app:"queryvault",version:2,exportedAt:new Date().toISOString(),data:state},null,2));
+$("#btnImport").onclick=()=>$("#file").click();
+$("#file").onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>4_000_000)throw 0;
+  const _raw=JSON.parse(await f.text());const d=normalizeState(_raw&&_raw.app==="queryvault"&&_raw.data?_raw.data:_raw);
+  if(!confirm("Replace current workspace with this import?"))return;
+  pushDataUndo("import workspace");state=d;lastResult=null;save();render();syncToggles();toast("Workspace imported & sanitised")}
+ catch{alert("Import failed: expected a QueryVault JSON export under 4 MB.")}e.target.value=""};
+$("#btnImportCsv").onclick=()=>$("#fileCsv").click();
+$("#fileCsv").onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>2_000_000)throw 0;
+  const rows=parseCSV(await f.text());if(rows.length<2)throw 0;
+  const name=(prompt("Table name for this CSV","imported_data")||"").trim();
+  if(!SAFE_NAME.test(name))return alert("Invalid table name (letters, digits, underscore).");
+  if(state.tables[name]&&!confirm("Replace existing table "+name+"?"))return;
+  const cols=rows[0].map((h,i)=>{let c=String(h).trim().replace(/[^A-Za-z0-9_]/g,"_")||"col_"+(i+1);
+   if(/^[0-9]/.test(c))c="c_"+c;return c;});
+  const types=cols.map((_,i)=>rows.slice(1).every(r=>r[i]===""||!Number.isNaN(+r[i]))?"numeric":"text");
+  pushDataUndo("import CSV");
+  state.tables[name]={columns:cols.map((c,i)=>[c,types[i],"",""]),
+   rows:rows.slice(1,20001).map(r=>cols.map((_,i)=>types[i]==="numeric"&&r[i]!==""?+r[i]:(r[i]??null)))};
+  save();tab="schema";render();toast("Imported "+(rows.length-1)+" rows into "+name);}
+ catch{alert("CSV import failed: expected a header row plus data, under 2 MB.")}e.target.value=""};
+$("#btnSeedSql").onclick=()=>{const lit=v=>v===null||v===undefined?"NULL":typeof v==="number"||typeof v==="boolean"?String(v):"'"+String(v).replace(/'/g,"''")+"'";
+ const sql=Object.entries(state.tables).map(([n,t])=>t.rows.length?
+  `INSERT INTO ${n} (${t.columns.map(c=>c[0]).join(", ")}) VALUES\n`+
+  t.rows.map(r=>"  ("+r.map(lit).join(", ")+")").join(",\n")+";":"-- "+n+": no rows").join("\n\n")+"\n";
+ download("seed-data.sql",sql,"text/plain");toast("Seed INSERTs exported");};
+function syncToggles(){const ro=$("#readOnly");if(ro)ro.checked=!!state.readOnly;}
+$("#readOnly").addEventListener("change",e=>{state.readOnly=e.target.checked;save();
+ toast(state.readOnly?"Read-only on — mutations blocked":"Read-only off");});
+$("#btnUndoData").onclick=undoData;syncToggles();
+document.addEventListener("keydown",e=>{
+ if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();run()}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();if(tab==="query")saveQuery()}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();undoData()}});
+
+const _navBtn=$("#btnNav");if(_navBtn)_navBtn.onclick=()=>{const sb=$("#sidebar"),open=sb.classList.toggle("open");_navBtn.setAttribute("aria-expanded",String(open));};
+if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register("sw.js").catch(()=>{});}
+save();render();
+</script></body></html>

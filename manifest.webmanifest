@@ -1,0 +1,24 @@
+{
+  "name": "QueryVault",
+  "short_name": "QueryVault",
+  "description": "Local-first SQL studio",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#07131d",
+  "theme_color": "#07131d",
+  "icons": [
+    {
+      "src": "assets/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
