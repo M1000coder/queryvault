@@ -1,6 +1,6 @@
 # QueryVault
 
-![QueryVault hero](assets/hero.png)
+![QueryVault hero](assets/hero.svg)
 
 **Your queries, vaulted locally.** A local-first SQL studio with a **real
 in-browser SQL engine** — joins, CTEs, subqueries, transactions, constraints
@@ -8,7 +8,7 @@ and DDL export — in **one HTML file**. No server to install, no account, no
 tracking. Prototype a schema, teach SQL, or rehearse a migration offline,
 then export DDL + seed INSERTs to run on a real database.
 
-![QueryVault logo](assets/logo.png)
+![QueryVault logo](assets/logo.svg)
 
 ## Why QueryVault
 

@@ -1,6 +1,6 @@
 // QueryVault offline shell — cache-first with background refresh, same-origin only.
-const CACHE="queryvault-v2";
-const CORE=["./index.html","./manifest.webmanifest","./assets/logo.svg","./assets/logo.png","./assets/hero.png","./assets/hero-art.png"];
+const CACHE="queryvault-v3";
+const CORE=["./index.html","./manifest.webmanifest","./assets/logo.svg","./assets/hero.svg"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{

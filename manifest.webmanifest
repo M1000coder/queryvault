@@ -9,14 +9,14 @@
   "theme_color": "#07131d",
   "icons": [
     {
-      "src": "assets/logo.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "assets/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "assets/logo.svg",
-      "sizes": "any",
+      "src": "assets/hero.svg",
+      "sizes": "1600x900",
       "type": "image/svg+xml",
       "purpose": "any"
     }

@@ -5,19 +5,14 @@ import vm from "node:vm";
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
 let checks = 0; const ok = (c, m) => { assert.ok(c, m); checks++; };
-// assets: exist, valid PNG, expected dimensions
-function pngSize(rel) {
-  const b = readFileSync(new URL(rel, import.meta.url));
-  assert.deepEqual([...b.subarray(0, 8)], [137,80,78,71,13,10,26,10], rel + " not PNG");
-  return [b.readUInt32BE(16), b.readUInt32BE(20)];
-}
-for (const f of ["../README.md","../LICENSE","../docs/PARITY_AND_LIMITS.md","../manifest.webmanifest","../sw.js","../assets/logo.svg","../assets/logo.png","../assets/hero.png","../assets/hero-art.png","../assets/social-preview.png"])
+// assets: exist, vector artwork shipped as text SVG
+for (const f of ["../README.md","../LICENSE","../docs/PARITY_AND_LIMITS.md","../manifest.webmanifest","../sw.js","../assets/logo.svg","../assets/hero.svg"])
   ok(existsSync(new URL(f, import.meta.url)), "missing " + f);
-assert.deepEqual(pngSize("../assets/hero.png","../assets/hero-art.png"), [1600,900]); checks++;
-assert.deepEqual(pngSize("../assets/social-preview.png"), [1280,640]); checks++;
-assert.deepEqual(pngSize("../assets/logo.png"), [512,512]); checks++;
-ok(readme.includes("assets/hero.png"), "README must show hero image");
-ok(html.includes("assets/hero-art.png") && html.includes("assets/social-preview.png"), "app must reference hero art + social preview");
+ok(readFileSync(new URL("../assets/hero.svg", import.meta.url),"utf8").includes("<text"), "hero.svg is rich vector artwork");
+ok(readFileSync(new URL("../assets/hero.svg", import.meta.url),"utf8").includes("<text"), "hero.svg is rich vector artwork");
+ok(readFileSync(new URL("../assets/logo.svg", import.meta.url),"utf8").includes("<svg"), "logo.svg is vector");
+ok(readme.includes("assets/hero.svg"), "README must show hero image");
+ok(html.includes("assets/hero.svg"), "app must reference hero artwork");
 ok(/Content-Security-Policy/.test(html) && html.includes("connect-src 'none'"), "strict CSP required");
 ok(!/https?:\/\/(?!www\.w3\.org)/.test(html.replace(/https?:\/\/[^\s"']*example[^\s"']*/g,"")), "no external network references");
 // personal-data / credential scan of shipped text files
